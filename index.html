@@ -50,6 +50,37 @@
             gap: 16px;
         }
 
+        /* 網路狀態燈與斷網警告橫幅 */
+.net-status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.net-online { background-color: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+.net-offline { background-color: #dc2626; color: #ffffff; animation: pulseRed 1.5s infinite; }
+
+.offline-banner {
+    display: none;
+    background-color: #dc2626;
+    color: white;
+    text-align: center;
+    padding: 10px;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+}
+
+@keyframes pulseRed {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+       
         /* 膠囊式主系統切換鈕 */
         .system-segmented-control {
             display: flex;
@@ -309,9 +340,19 @@
             </div>
         </div>
 
-        <div class="nav-sys-title">
-            包裹出貨管理系統 v2.0
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span id="networkStatusBadge" class="net-status-badge net-online">🟢 雲端連線正常</span>
+            <button id="manualSyncBtn" class="btn btn-warning" style="display:none; padding: 4px 10px; font-size: 13px; background:#f59e0b; color:#fff;" onclick="syncOfflineData()">
+                🔄 立即補傳 (<span id="pendingSyncCount">0</span>)
+            </button>
         </div>
+    </div>
+
+    <!-- 斷網頂部強制警告橫幅 -->
+    <div id="offlineWarningBanner" class="offline-banner">
+        ⚠️ 警告：平板目前沒有連接網路（Wi-Fi 已斷開）！刷入資料已暫存於平板，請盡快開啟 Wi-Fi 以便自動上傳雲端！
+    </div>
+    
     </div>
 
     <!-- ================================================================= -->
@@ -1056,13 +1097,19 @@
     updateStats();
     renderScanRecentList();
 
-    if (supabaseClientInstance) {
+    if (!navigator.onLine || !supabaseClientInstance) {
+        queueOfflineVideoRecord(newRecord);
+        setStatusDisplay('duplicate', `⚠️ 離線暫存！[${platform}] 撿:${picker} / 包:${packer}`, `單號: ${finalBarcode} (連網後自動上傳)`);
+    } else {
         setTimeout(() => {
             supabaseClientInstance.from('shipping_records').insert([newRecord]).then(({ error }) => {
-                if (error) console.warn("Supabase 靜默同步警告：", error);
+                if (error) {
+                    console.warn("雲端寫入失敗，轉入離線佇列：", error);
+                    queueOfflineVideoRecord(newRecord);
+                }
             });
         }, 10);
-     }
+    }
 }
 
         function setStatusDisplay(state, msg, detail = '') {
@@ -1508,10 +1555,16 @@ function renderQueryResultTable(filtered) {
                 iopShowStatus(`✅ 掃瞄成功！[${barcode}] - ${timestamp}`, 'success');
                 iopPlaySound('success');
 
-                if (iopDb) {
-                    const { error } = await iopDb.from('shipments').insert([newObj]);
-                    if (error) console.error('IOP 背景寫入失敗:', error);
+                if (!navigator.onLine || !iopDb) {
+                queueOfflineIopRecord(newObj);
+                iopShowStatus(`⚠️ 離線暫存！[${barcode}] 已存於平板，連網後將自動補傳`, 'duplicate');
+            } else {
+                const { error } = await iopDb.from('shipments').insert([newObj]);
+                if (error) {
+                    console.error('IOP 背景寫入失敗，轉入離線佇列:', error);
+                    queueOfflineIopRecord(newObj);
                 }
+            }
             }
         }
 
@@ -1612,6 +1665,103 @@ function renderQueryResultTable(filtered) {
             link.click();
             document.body.removeChild(link);
         }
+
+        // =================================================================
+        // 📡 離線監控與自動補傳系統 (Offline Queue & Auto-Sync)
+        // =================================================================
+        let offlineVideoQueue = JSON.parse(localStorage.getItem('offline_video_queue')) || [];
+        let offlineIopQueue = JSON.parse(localStorage.getItem('offline_iop_queue')) || [];
+
+        function updateNetworkUI() {
+            const isOnline = navigator.onLine;
+            const badge = document.getElementById('networkStatusBadge');
+            const banner = document.getElementById('offlineWarningBanner');
+            const syncBtn = document.getElementById('manualSyncBtn');
+            const countSpan = document.getElementById('pendingSyncCount');
+
+            const totalPending = offlineVideoQueue.length + offlineIopQueue.length;
+            if (countSpan) countSpan.innerText = totalPending;
+
+            if (isOnline) {
+                badge.className = 'net-status-badge net-online';
+                badge.innerHTML = '🟢 雲端連線正常';
+                banner.style.display = 'none';
+                
+                // 若有待補傳資料，自動觸發補傳
+                if (totalPending > 0) {
+                    syncBtn.style.display = 'inline-flex';
+                    syncOfflineData();
+                } else {
+                    syncBtn.style.display = 'none';
+                }
+            } else {
+                badge.className = 'net-status-badge net-offline';
+                badge.innerHTML = '🔴 網路已斷線！';
+                banner.style.display = 'block';
+                if (totalPending > 0) syncBtn.style.display = 'inline-flex';
+            }
+        }
+
+        // 監聽平板 Wi-Fi 斷線與重新連線事件
+        window.addEventListener('online', () => {
+            updateNetworkUI();
+            syncOfflineData();
+        });
+        window.addEventListener('offline', updateNetworkUI);
+
+        // 頁面載入時檢查一次網路與待傳佇列
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(updateNetworkUI, 500);
+        });
+
+        // 將無法即時上傳的資料存入平板暫存區
+        function queueOfflineVideoRecord(recordObj) {
+            offlineVideoQueue.push(recordObj);
+            localStorage.setItem('offline_video_queue', JSON.stringify(offlineVideoQueue));
+            updateNetworkUI();
+        }
+
+        function queueOfflineIopRecord(recordObj) {
+            offlineIopQueue.push(recordObj);
+            localStorage.setItem('offline_iop_queue', JSON.stringify(offlineIopQueue));
+            updateNetworkUI();
+        }
+
+        // 執行自動補傳至 Supabase
+        async function syncOfflineData() {
+            if (!navigator.onLine) return;
+
+            // 1. 補傳組別一（錄影時間紀錄）
+            if (offlineVideoQueue.length > 0 && supabaseClientInstance) {
+                const toUpload = [...offlineVideoQueue];
+                const { error } = await supabaseClientInstance
+                    .from('shipping_records')
+                    .upsert(toUpload, { onConflict: 'id' }); // 避免重複寫入
+
+                if (!error) {
+                    offlineVideoQueue = [];
+                    localStorage.setItem('offline_video_queue', JSON.stringify([]));
+                    setStatusDisplay('success', `☁️ 網路已恢復！成功將 ${toUpload.length} 筆離線紀錄補傳至雲端！`, '資料已全數同步');
+                }
+            }
+
+            // 2. 補傳組別二（IOP 冷凍紀錄）
+            if (offlineIopQueue.length > 0 && iopDb) {
+                const toUploadIop = [...offlineIopQueue];
+                const { error } = await iopDb
+                    .from('shipments')
+                    .upsert(toUploadIop, { onConflict: 'barcode' });
+
+                if (!error) {
+                    offlineIopQueue = [];
+                    localStorage.setItem('offline_iop_queue', JSON.stringify([]));
+                    iopShowStatus(`☁️ 網路已恢復！成功補傳 ${toUploadIop.length} 筆冷凍紀錄至雲端！`, 'success');
+                }
+            }
+
+            updateNetworkUI();
+        }
+    
     </script>
 </body>
 </html>
