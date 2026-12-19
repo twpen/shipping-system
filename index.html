@@ -44,43 +44,43 @@
             height: 54px;
         }
 
+        /* 網路狀態燈與斷網警告橫幅 */
+        .net-status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .net-online { background-color: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+        .net-offline { background-color: #dc2626; color: #ffffff; animation: pulseRed 1.5s infinite; }
+
+        .offline-banner {
+            display: none;
+            background-color: #dc2626;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            font-weight: 900;
+            font-size: 16px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        @keyframes pulseRed {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
         .nav-group-left {
             display: flex;
             align-items: center;
             gap: 16px;
         }
 
-        /* 網路狀態燈與斷網警告橫幅 */
-.net-status-badge {
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.net-online { background-color: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #22c55e; }
-.net-offline { background-color: #dc2626; color: #ffffff; animation: pulseRed 1.5s infinite; }
-
-.offline-banner {
-    display: none;
-    background-color: #dc2626;
-    color: white;
-    text-align: center;
-    padding: 10px;
-    font-weight: 900;
-    font-size: 16px;
-    letter-spacing: 0.5px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
-}
-
-@keyframes pulseRed {
-    0% { opacity: 1; }
-    50% { opacity: 0.7; }
-    100% { opacity: 1; }
-}
-       
         /* 膠囊式主系統切換鈕 */
         .system-segmented-control {
             display: flex;
@@ -140,13 +140,6 @@
             color: #38bdf8;
             background: rgba(56, 189, 248, 0.12);
             font-weight: 800;
-        }
-
-        .nav-sys-title {
-            color: #94a3b8;
-            font-size: 14px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
         }
 
         .system-section { display: none; }
@@ -342,7 +335,7 @@
 
         <div style="display: flex; align-items: center; gap: 12px;">
             <span id="networkStatusBadge" class="net-status-badge net-online">🟢 雲端連線正常</span>
-            <button id="manualSyncBtn" class="btn btn-warning" style="display:none; padding: 4px 10px; font-size: 13px; background:#f59e0b; color:#fff;" onclick="syncOfflineData()">
+            <button id="manualSyncBtn" class="btn" style="display:none; padding: 4px 10px; font-size: 13px; background:#f59e0b; color:#fff;" onclick="syncOfflineData()">
                 🔄 立即補傳 (<span id="pendingSyncCount">0</span>)
             </button>
         </div>
@@ -351,8 +344,6 @@
     <!-- 斷網頂部強制警告橫幅 -->
     <div id="offlineWarningBanner" class="offline-banner">
         ⚠️ 警告：平板目前沒有連接網路（Wi-Fi 已斷開）！刷入資料已暫存於平板，請盡快開啟 Wi-Fi 以便自動上傳雲端！
-    </div>
-    
     </div>
 
     <!-- ================================================================= -->
@@ -456,7 +447,7 @@
 
                 <div class="card">
                     <div class="card-title">
-                        <span>現場歷史紀錄清單</span>
+                        <span>今日現場出貨紀錄清單</span>
                         <div style="display: flex; align-items: center; gap: 10px; font-size: 14px;">
                             <label for="pageSizeSelect">每頁顯示：</label>
                             <select id="pageSizeSelect" class="form-control" style="padding: 4px 10px; width: auto;" onchange="changePageSize()">
@@ -482,7 +473,7 @@
                                 </tr>
                             </thead>
                             <tbody id="scanRecentList">
-                                <tr><td colspan="7" class="empty-msg">目前尚無出貨紀錄</td></tr>
+                                <tr><td colspan="7" class="empty-msg">📅 今日尚無出貨紀錄</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -643,6 +634,15 @@
 
     <!-- JavaScript 腳本處理 -->
     <script>
+        // 取得本地日期字串 (YYYY-MM-DD)，避免平板 UTC 時區誤差
+        function getLocalDateStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
         // 大組別頁面切換控制
         function switchMainSystem(sysId, btnElem) {
             document.querySelectorAll('.system-section').forEach(el => el.classList.remove('active'));
@@ -762,12 +762,7 @@
         };
 
         window.addEventListener('DOMContentLoaded', () => {
-            const now = new Date();
-            const localYear = now.getFullYear();
-            const localMonth = String(now.getMonth() + 1).padStart(2, '0');
-            const localDay = String(now.getDate()).padStart(2, '0');
-            const todayStr = `${localYear}-${localMonth}-${localDay}`;
-
+            const todayStr = getLocalDateStr();
             const startDateElem = document.getElementById('queryStartDate');
             const endDateElem = document.getElementById('queryEndDate');
             if (startDateElem) startDateElem.value = todayStr;
@@ -781,6 +776,7 @@
             updateClock();
 
             initSupabaseAsync();
+            setTimeout(updateNetworkUI, 500);
 
             document.getElementById('barcodeInput').addEventListener('keypress', function (e) {
                 if (e.key === 'Enter') {
@@ -799,30 +795,30 @@
         });
 
         function initSupabaseAsync() {
-    setTimeout(async () => {
-        try {
-            if (window.supabase && SUPABASE_URL !== 'YOUR_SUPABASE_URL' && SUPABASE_URL.startsWith('https://')) {
-                supabaseClientInstance = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-                
-                const { data, error } = await supabaseClientInstance
-                    .from('shipping_records')
-                    .select('*')
-                    .order('id', { ascending: false })
-                    .limit(1000); // 👈 預設載入最新 1000 筆，保障現場掃描速度
+            setTimeout(async () => {
+                try {
+                    if (window.supabase && SUPABASE_URL !== 'YOUR_SUPABASE_URL' && SUPABASE_URL.startsWith('https://')) {
+                        supabaseClientInstance = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                        
+                        const { data, error } = await supabaseClientInstance
+                            .from('shipping_records')
+                            .select('*')
+                            .order('id', { ascending: false })
+                            .limit(1000);
 
-                if (!error && data && data.length > 0) {
-                    records = data;
-                    saveRecordsLocal();
-                    updateStats();
-                    renderScanRecentList();
-                    setStatusDisplay('default', '系統就緒（已同步雲端資料庫）');
+                        if (!error && data && data.length > 0) {
+                            records = data;
+                            saveRecordsLocal();
+                            updateStats();
+                            renderScanRecentList();
+                            setStatusDisplay('default', '系統就緒（已同步雲端資料庫）');
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Supabase 初始化跳過，運作於本地模式：", e);
                 }
-            }
-        } catch (e) {
-            console.warn("Supabase 初始化跳過，運作於本地模式：", e);
+            }, 100);
         }
-    }, 100);
-}
 
         function updateClock() {
             const now = new Date();
@@ -882,7 +878,7 @@
                     inputElem.placeholder = "請使用條碼槍掃描 14 碼訂單號...";
                 } else if (platform === 'iOPEN Mall 常溫') {
                     inputLabel.innerText = "請掃描 iOPEN Mall 常溫寄件單條碼：";
-                    inputHint.innerText = "💡 提示：支援 7-11 常溫 JSON 條碼，自動解析 code2";
+                    inputHint.innerText = "💡 提示：支援 7-11 常溫 JSON 條碼，自動解析 code2 (15碼)";
                     inputElem.placeholder = "對準條碼槍刷入即可...";
                 } else if (platform === 'iOPEN Mall 冷凍') {
                     inputLabel.innerText = "請掃描 iOPEN Mall 冷凍寄件單條碼 (20碼英數字)：";
@@ -928,189 +924,178 @@
             processScan();
         }
 
-       function processScan() {
-    initAudioVideo();
-    const barcodeInput = document.getElementById('barcodeInput');
-    let rawValue = barcodeInput.value.trim();
-    const platformElem = document.getElementById('platformType');
-    const platform = platformElem.value;
-    const picker = document.getElementById('picker').value || '未選擇';
-    const packer = document.getElementById('packer').value || '未選擇';
+        function processScan() {
+            initAudioVideo();
+            const barcodeInput = document.getElementById('barcodeInput');
+            let rawValue = barcodeInput.value.trim();
+            const platformElem = document.getElementById('platformType');
+            const platform = platformElem.value;
+            const picker = document.getElementById('picker').value || '未選擇';
+            const packer = document.getElementById('packer').value || '未選擇';
 
-    // 判斷條碼特徵
-    const isIopenRoomJson = rawValue.includes('Ordinary') || rawValue.includes('code2');
-    const isShopeeFormat = /^[A-Za-z0-9]{14}$/.test(rawValue);   // 蝦皮特徵：14 碼英數字
-    const isIopenIceFormat = /^[A-Za-z0-9]{20}$/.test(rawValue); // IOP 冷凍特徵：20 碼英數字
-    const isIopenRoomCode = /^[A-Za-z0-9]{15}$/.test(rawValue);  // IOP 常溫解析後特徵：15 碼英數字
+            // 判斷條碼特徵
+            const isIopenRoomJson = rawValue.includes('Ordinary') || rawValue.includes('code2');
+            const isShopeeFormat = /^[A-Za-z0-9]{14}$/.test(rawValue);   // 蝦皮特徵：14 碼英數字
+            const isIopenIceFormat = /^[A-Za-z0-9]{20}$/.test(rawValue); // IOP 冷凍特徵：20 碼英數字
+            const isIopenRoomCode = /^[A-Za-z0-9]{15}$/.test(rawValue);  // IOP 常溫解析後特徵：15 碼英數字
 
-    // -------------------------------------------------------------
-    // 🔥 防錯 1：在「非 IOP 常溫」平台（如蝦皮）刷入 IOP 常溫 JSON 條碼
-    // -------------------------------------------------------------
-    if (isIopenRoomJson && platform !== 'iOPEN Mall 常溫') {
-        playErrorSound();
-        setStatusDisplay('error', `⚠️ 這是 iOPEN 常溫條碼！請先切換平台！`, `當前平台: [${platform}]，無法刷入此條碼`);
-        barcodeInput.select();
-        return;
-    }
-
-    // -------------------------------------------------------------
-    // 🔥 防錯 2：在「IOP 常溫」平台誤刷了蝦皮 (14碼) 或 20碼冷凍單號
-    // -------------------------------------------------------------
-    if (platform === 'iOPEN Mall 常溫') {
-        // 如果不是 JSON 長字串，也不是 15 碼常溫單號
-        if (!isIopenRoomJson && !isIopenRoomCode) {
-            if (isShopeeFormat) {
+            // 防錯 1：在「非 IOP 常溫」平台刷入 IOP 常溫 JSON 條碼
+            if (isIopenRoomJson && platform !== 'iOPEN Mall 常溫') {
                 playErrorSound();
-                setStatusDisplay('error', `⚠️ 這是 14 碼蝦皮單號！請確認是否忘記切換為【蝦皮】！`, `刷入單號: ${rawValue}`);
+                setStatusDisplay('error', `⚠️ 這是 iOPEN 常溫條碼！請先切換平台！`, `當前平台: [${platform}]，無法刷入此條碼`);
                 barcodeInput.select();
                 return;
-            } else if (isIopenIceFormat) {
+            }
+
+            // 防錯 2：在「IOP 常溫」平台誤刷了蝦皮 (14碼) 或 20碼冷凍單號
+            if (platform === 'iOPEN Mall 常溫') {
+                if (!isIopenRoomJson && !isIopenRoomCode) {
+                    if (isShopeeFormat) {
+                        playErrorSound();
+                        setStatusDisplay('error', `⚠️ 這是 14 碼蝦皮單號！請確認是否忘記切換為【蝦皮】！`, `刷入單號: ${rawValue}`);
+                        barcodeInput.select();
+                        return;
+                    } else if (isIopenIceFormat) {
+                        playErrorSound();
+                        setStatusDisplay('error', `⚠️ 這是 20 碼冷凍單號！請確認是否忘記切換為【iOPEN 冷凍】！`, `刷入單號: ${rawValue}`);
+                        barcodeInput.select();
+                        return;
+                    } else {
+                        playErrorSound();
+                        setStatusDisplay('error', `❌ 無效的 iOPEN 常溫條碼格式！`, `刷入字串長度為 ${rawValue.length} 碼`);
+                        barcodeInput.select();
+                        return;
+                    }
+                }
+            }
+
+            // 防錯 3：其他平台誤刷超長無效條碼 (長度 > 30 碼)
+            if (platform !== 'iOPEN Mall 常溫' && rawValue.length > 30) {
                 playErrorSound();
-                setStatusDisplay('error', `⚠️ 這是 20 碼冷凍單號！請確認是否忘記切換為【iOPEN 冷凍】！`, `刷入單號: ${rawValue}`);
+                setStatusDisplay('error', `❌ 條碼長度異常 (${rawValue.length}碼)！請確認訂單平台是否正確！`, `刷入內容: ${rawValue.substring(0, 15)}...`);
                 barcodeInput.select();
                 return;
+            }
+
+            let finalBarcode = rawValue;
+
+            // 各平台正規驗證
+            if (platform === '蝦皮') {
+                finalBarcode = rawValue.toUpperCase();
+                const shopeeRegex = /^[A-Z0-9]{14}$/;
+                if (!shopeeRegex.test(finalBarcode)) {
+                    playErrorSound();
+                    setStatusDisplay('error', '❌ 蝦皮訂單號格式錯誤！必須正好為 14 碼大寫英數字！', `輸入碼: ${rawValue || '空白'}`);
+                    barcodeInput.select();
+                    return;
+                }
+            } else if (platform === 'iOPEN Mall 常溫') {
+                if (rawValue.includes('Ordinary') || rawValue.includes('code2')) {
+                    try {
+                        const parsedObj = JSON.parse(rawValue);
+                        if (parsedObj.Utility && parsedObj.Utility[0] && parsedObj.Utility[0].Ordinary[0].code2) {
+                            finalBarcode = parsedObj.Utility[0].Ordinary[0].code2;
+                        }
+                    } catch (e) {
+                        const match = rawValue.match(/"code2":"([^"]+)"/);
+                        if (match && match[1]) finalBarcode = match[1];
+                    }
+                }
+                if (!finalBarcode || finalBarcode.length !== 15) {
+                    playErrorSound();
+                    setStatusDisplay('error', `❌ iOPEN Mall 常溫單號格式錯誤！解析長度為 ${finalBarcode.length} 碼，必須為 15 碼！`, `單號: ${finalBarcode}`);
+                    barcodeInput.select();
+                    return;
+                }
+            } else if (platform === 'iOPEN Mall 冷凍') {
+                finalBarcode = rawValue.toUpperCase();
+                const iopenIceRegex = /^[A-Z0-9]{20}$/;
+                if (!iopenIceRegex.test(finalBarcode)) {
+                    playErrorSound();
+                    setStatusDisplay('error', '❌ iOPEN Mall 冷凍條碼格式錯誤！必須正好為 20 碼英數字！', `輸入碼: ${rawValue || '空白'}`);
+                    barcodeInput.select();
+                    return;
+                }
+            } else if (platform === '酷澎') {
+                const coupangRegex = /^\d{15}$/;
+                if (!coupangRegex.test(rawValue)) {
+                    playErrorSound();
+                    setStatusDisplay('error', '❌ 酷澎訂單號格式錯誤！必須正好為 15 碼純數字！', `輸入碼: ${rawValue || '空白'}`);
+                    toggleNumpad(true);
+                    return;
+                }
+            } else if (platform === '官網') {
+                const officialRegex = /^\d{4}$/;
+                if (!officialRegex.test(rawValue)) {
+                    playErrorSound();
+                    setStatusDisplay('error', '❌ 官網訂單號格式錯誤！必須正好為 4 碼數字！', `輸入碼: ${rawValue || '空白'}`);
+                    toggleNumpad(true);
+                    return;
+                }
+            } else if (platform === '客戶私訂') {
+                if (!rawValue) {
+                    playErrorSound();
+                    setStatusDisplay('error', '❌ 請輸入私訂數字編號！', '不可留白');
+                    toggleNumpad(true);
+                    return;
+                }
+            }
+
+            // 重複單號檢查
+            const isDuplicate = records.some(r => r.barcode === finalBarcode && r.status !== 'cancelled');
+            if (isDuplicate) {
+                playDuplicateSound();
+                const existItem = records.find(r => r.barcode === finalBarcode && r.status !== 'cancelled');
+                setStatusDisplay('duplicate', `⚠️ 重複紀錄警告！該訂單已於 ${existItem.timestamp.split(' ')[1]} 記錄過！`, `單號/姓名: ${finalBarcode}`);
+                if (platform === '官網' || platform === '客戶私訂' || platform === '酷澎') toggleNumpad(true);
+                else barcodeInput.select();
+                return;
+            }
+
+            // 成功寫入邏輯
+            const now = new Date();
+            const timestamp = formatDateTime(now);
+            const dateStr = getLocalDateStr();
+
+            const newRecord = {
+                id: Date.now(),
+                timestamp: timestamp,
+                date: dateStr,
+                type: platform,
+                barcode: finalBarcode,
+                picker: picker,
+                packer: packer,
+                status: 'active'
+            };
+
+            playSuccessSound();
+            records.unshift(newRecord);
+            saveRecordsLocal();
+
+            setStatusDisplay('success', `✅ 紀錄成功！[${platform}] 撿:${picker} / 包:${packer}`, `單號/姓名: ${finalBarcode}`);
+
+            barcodeInput.value = '';
+            toggleNumpad(false);
+            if (platform !== '官網' && platform !== '客戶私訂' && platform !== '酷澎') barcodeInput.focus();
+
+            currentPage = 1;
+            updateStats();
+            renderScanRecentList();
+
+            if (!navigator.onLine || !supabaseClientInstance) {
+                queueOfflineVideoRecord(newRecord);
+                setStatusDisplay('duplicate', `⚠️ 離線暫存！[${platform}] 撿:${picker} / 包:${packer}`, `單號: ${finalBarcode} (連網後自動上傳)`);
             } else {
-                playErrorSound();
-                setStatusDisplay('error', `❌ 非無效的 iOPEN 常溫條碼格式！`, `刷入字串長度為 ${rawValue.length} 碼`);
-                barcodeInput.select();
-                return;
+                setTimeout(() => {
+                    supabaseClientInstance.from('shipping_records').insert([newRecord]).then(({ error }) => {
+                        if (error) {
+                            console.warn("雲端寫入失敗，轉入離線佇列：", error);
+                            queueOfflineVideoRecord(newRecord);
+                        }
+                    });
+                }, 10);
             }
         }
-    }
-
-    // -------------------------------------------------------------
-    // 🔥 防錯 3：其他平台誤刷超長無效條碼 (長度 > 30 碼)
-    // -------------------------------------------------------------
-    if (platform !== 'iOPEN Mall 常溫' && rawValue.length > 30) {
-        playErrorSound();
-        setStatusDisplay('error', `❌ 條碼長度異常 (${rawValue.length}碼)！請確認訂單平台是否正確！`, `刷入內容: ${rawValue.substring(0, 15)}...`);
-        barcodeInput.select();
-        return;
-    }
-
-    let finalBarcode = rawValue;
-
-    // -------------------------------------------------------------
-    // 各平台正規驗證
-    // -------------------------------------------------------------
-    if (platform === '蝦皮') {
-        finalBarcode = rawValue.toUpperCase();
-        const shopeeRegex = /^[A-Z0-9]{14}$/;
-        if (!shopeeRegex.test(finalBarcode)) {
-            playErrorSound();
-            setStatusDisplay('error', '❌ 蝦皮訂單號格式錯誤！必須正好為 14 碼大寫英數字！', `輸入碼: ${rawValue || '空白'}`);
-            barcodeInput.select();
-            return;
-        }
-    } else if (platform === 'iOPEN Mall 常溫') {
-        if (rawValue.includes('Ordinary') || rawValue.includes('code2')) {
-            try {
-                const parsedObj = JSON.parse(rawValue);
-                if (parsedObj.Utility && parsedObj.Utility[0] && parsedObj.Utility[0].Ordinary[0].code2) {
-                    finalBarcode = parsedObj.Utility[0].Ordinary[0].code2;
-                }
-            } catch (e) {
-                const match = rawValue.match(/"code2":"([^"]+)"/);
-                if (match && match[1]) finalBarcode = match[1];
-            }
-        }
-        
-        // 嚴格驗證解析出來的 IOP 常溫單號必須精確為 15 碼
-        if (!finalBarcode || finalBarcode.length !== 15) {
-            playErrorSound();
-            setStatusDisplay('error', `❌ iOPEN Mall 常溫單號格式錯誤！解析長度為 ${finalBarcode.length} 碼，必須為 15 碼！`, `單號: ${finalBarcode}`);
-            barcodeInput.select();
-            return;
-        }
-    } else if (platform === 'iOPEN Mall 冷凍') {
-        finalBarcode = rawValue.toUpperCase();
-        const iopenIceRegex = /^[A-Z0-9]{20}$/;
-        if (!iopenIceRegex.test(finalBarcode)) {
-            playErrorSound();
-            setStatusDisplay('error', '❌ iOPEN Mall 冷凍條碼格式錯誤！必須正好為 20 碼英數字！', `輸入碼: ${rawValue || '空白'}`);
-            barcodeInput.select();
-            return;
-        }
-    } else if (platform === '酷澎') {
-        const coupangRegex = /^\d{15}$/;
-        if (!coupangRegex.test(rawValue)) {
-            playErrorSound();
-            setStatusDisplay('error', '❌ 酷澎訂單號格式錯誤！必須正好為 15 碼純數字！', `輸入碼: ${rawValue || '空白'}`);
-            toggleNumpad(true);
-            return;
-        }
-    } else if (platform === '官網') {
-        const officialRegex = /^\d{4}$/;
-        if (!officialRegex.test(rawValue)) {
-            playErrorSound();
-            setStatusDisplay('error', '❌ 官網訂單號格式錯誤！必須正好為 4 碼數字！', `輸入碼: ${rawValue || '空白'}`);
-            toggleNumpad(true);
-            return;
-        }
-    } else if (platform === '客戶私訂') {
-        if (!rawValue) {
-            playErrorSound();
-            setStatusDisplay('error', '❌ 請輸入私訂數字編號！', '不可留白');
-            toggleNumpad(true);
-            return;
-        }
-    }
-
-    // 重複單號檢查
-    const isDuplicate = records.some(r => r.barcode === finalBarcode && r.status !== 'cancelled');
-    if (isDuplicate) {
-        playDuplicateSound();
-        const existItem = records.find(r => r.barcode === finalBarcode && r.status !== 'cancelled');
-        setStatusDisplay('duplicate', `⚠️ 重複紀錄警告！該訂單已於 ${existItem.timestamp.split(' ')[1]} 記錄過！`, `單號/姓名: ${finalBarcode}`);
-        if (platform === '官網' || platform === '客戶私訂' || platform === '酷澎') toggleNumpad(true);
-        else barcodeInput.select();
-        return;
-    }
-
-    // 成功寫入邏輯
-    const now = new Date();
-    const timestamp = formatDateTime(now);
-    const dateStr = now.toISOString().split('T')[0];
-
-    const newRecord = {
-        id: Date.now(),
-        timestamp: timestamp,
-        date: dateStr,
-        type: platform,
-        barcode: finalBarcode,
-        picker: picker,
-        packer: packer,
-        status: 'active'
-    };
-
-    playSuccessSound();
-    records.unshift(newRecord);
-    saveRecordsLocal();
-
-    setStatusDisplay('success', `✅ 紀錄成功！[${platform}] 撿:${picker} / 包:${packer}`, `單號/姓名: ${finalBarcode}`);
-
-    barcodeInput.value = '';
-    toggleNumpad(false);
-    if (platform !== '官網' && platform !== '客戶私訂' && platform !== '酷澎') barcodeInput.focus();
-
-    currentPage = 1;
-    updateStats();
-    renderScanRecentList();
-
-    if (!navigator.onLine || !supabaseClientInstance) {
-        queueOfflineVideoRecord(newRecord);
-        setStatusDisplay('duplicate', `⚠️ 離線暫存！[${platform}] 撿:${picker} / 包:${packer}`, `單號: ${finalBarcode} (連網後自動上傳)`);
-    } else {
-        setTimeout(() => {
-            supabaseClientInstance.from('shipping_records').insert([newRecord]).then(({ error }) => {
-                if (error) {
-                    console.warn("雲端寫入失敗，轉入離線佇列：", error);
-                    queueOfflineVideoRecord(newRecord);
-                }
-            });
-        }, 10);
-    }
-}
 
         function setStatusDisplay(state, msg, detail = '') {
             const statusBox = document.getElementById('statusMessage');
@@ -1143,7 +1128,7 @@
                     filterRecords();
                 }
 
-                if (supabaseClientInstance) {
+                if (supabaseClientInstance && navigator.onLine) {
                     supabaseClientInstance.from('shipping_records').update({ status: 'cancelled' }).eq('id', id).then();
                 }
             }
@@ -1151,7 +1136,7 @@
 
         function updateStats() {
             const counts = { '蝦皮': 0, 'iOPEN Mall 常溫': 0, 'iOPEN Mall 冷凍': 0, '酷澎': 0, '官網': 0, '客戶私訂': 0 };
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = getLocalDateStr();
 
             records.forEach(r => {
                 if (r.date === todayStr && r.status !== 'cancelled') {
@@ -1165,63 +1150,57 @@
             }
         }
 
+        // 僅顯示「今天」的現場出貨紀錄
         function renderScanRecentList() {
-    const tbody = document.getElementById('scanRecentList');
-    if (!tbody) return;
+            const tbody = document.getElementById('scanRecentList');
+            if (!tbody) return;
 
-    // 1. 先取得本地「今天」的日期字串 (YYYY-MM-DD)
-    const now = new Date();
-    const localYear = now.getFullYear();
-    const localMonth = String(now.getMonth() + 1).padStart(2, '0');
-    const localDay = String(now.getDate()).padStart(2, '0');
-    const todayStr = `${localYear}-${localMonth}-${localDay}`;
+            const todayStr = getLocalDateStr();
+            const todayRecords = records.filter(r => r.date === todayStr);
 
-    // 2. 過濾出「今天」的現場出貨紀錄
-    const todayRecords = records.filter(r => r.date === todayStr);
+            const totalCount = todayRecords.length;
+            const totalPages = Math.ceil(totalCount / pageSize) || 1;
 
-    const totalCount = todayRecords.length;
-    const totalPages = Math.ceil(totalCount / pageSize) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
 
-    if (currentPage > totalPages) currentPage = totalPages;
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pageRecords = todayRecords.slice(startIndex, endIndex);
 
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = startIndex + pageSize;
-    const pageRecords = todayRecords.slice(startIndex, endIndex);
+            if (totalCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">📅 今日尚無出貨紀錄</td></tr>`;
+                document.getElementById('pageInfo').innerText = `第 1 / 1 頁，共 0 筆`;
+                document.getElementById('btnPrevPage').disabled = true;
+                document.getElementById('btnNextPage').disabled = true;
+                return;
+            }
 
-    if (totalCount === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">📅 今日尚無出貨紀錄</td></tr>`;
-        document.getElementById('pageInfo').innerText = `第 1 / 1 頁，共 0 筆`;
-        document.getElementById('btnPrevPage').disabled = true;
-        document.getElementById('btnNextPage').disabled = true;
-        return;
-    }
+            tbody.innerHTML = pageRecords.map((r, index) => {
+                const isCancelled = r.status === 'cancelled';
+                const tagClass = tagClassMap[r.type] || 'tag-shopee';
+                const globalIndex = totalCount - (startIndex + index);
 
-    tbody.innerHTML = pageRecords.map((r, index) => {
-        const isCancelled = r.status === 'cancelled';
-        const tagClass = tagClassMap[r.type] || 'tag-shopee';
-        const globalIndex = totalCount - (startIndex + index);
+                return `
+                    <tr class="${isCancelled ? 'row-cancelled' : ''}">
+                        <td>${globalIndex}</td>
+                        <td><span class="time-badge">${r.timestamp}</span></td>
+                        <td><span class="tag-badge ${tagClass}">${r.type}</span></td>
+                        <td><strong style="letter-spacing: 0.5px;">${r.barcode}</strong></td>
+                        <td>${r.picker}</td>
+                        <td>${r.packer}</td>
+                        <td>
+                            ${isCancelled 
+                                ? `<span class="badge-cancelled">已取消</span>` 
+                                : `<button class="btn-cancel" onclick="cancelRecord(${r.id})">取消出貨</button>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
 
-        return `
-            <tr class="${isCancelled ? 'row-cancelled' : ''}">
-                <td>${globalIndex}</td>
-                <td><span class="time-badge">${r.timestamp}</span></td>
-                <td><span class="tag-badge ${tagClass}">${r.type}</span></td>
-                <td><strong style="letter-spacing: 0.5px;">${r.barcode}</strong></td>
-                <td>${r.picker}</td>
-                <td>${r.packer}</td>
-                <td>
-                    ${isCancelled 
-                        ? `<span class="badge-cancelled">已取消</span>` 
-                        : `<button class="btn-cancel" onclick="cancelRecord(${r.id})">取消出貨</button>`}
-                </td>
-            </tr>
-        `;
-    }).join('');
-
-    document.getElementById('pageInfo').innerText = `第 ${currentPage} / ${totalPages} 頁，共 ${totalCount} 筆`;
-    document.getElementById('btnPrevPage').disabled = (currentPage === 1);
-    document.getElementById('btnNextPage').disabled = (currentPage >= totalPages);
-}
+            document.getElementById('pageInfo').innerText = `第 ${currentPage} / ${totalPages} 頁，共 ${totalCount} 筆`;
+            document.getElementById('btnPrevPage').disabled = (currentPage === 1);
+            document.getElementById('btnNextPage').disabled = (currentPage >= totalPages);
+        }
 
         function changePageSize() {
             pageSize = parseInt(document.getElementById('pageSizeSelect').value);
@@ -1237,104 +1216,103 @@
         }
 
         function nextPage() {
-            const totalPages = Math.ceil(records.length / pageSize) || 1;
+            const todayStr = getLocalDateStr();
+            const todayCount = records.filter(r => r.date === todayStr).length;
+            const totalPages = Math.ceil(todayCount / pageSize) || 1;
             if (currentPage < totalPages) {
                 currentPage++;
                 renderScanRecentList();
             }
         }
 
+        // 伺服器端精準歷史查詢（突破 1000 筆限制）
         async function filterRecords() {
-    const startDate = document.getElementById('queryStartDate').value;
-    const endDate = document.getElementById('queryEndDate').value;
-    const barcodeKey = document.getElementById('queryBarcode').value.trim();
-    const platformKey = document.getElementById('queryPlatform').value;
-    const pickerKey = document.getElementById('queryPicker').value;
-    const packerKey = document.getElementById('queryPacker').value;
+            const startDate = document.getElementById('queryStartDate').value;
+            const endDate = document.getElementById('queryEndDate').value;
+            const barcodeKey = document.getElementById('queryBarcode').value.trim();
+            const platformKey = document.getElementById('queryPlatform').value;
+            const pickerKey = document.getElementById('queryPicker').value;
+            const packerKey = document.getElementById('queryPacker').value;
 
-    const tbody = document.getElementById('queryList');
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">⏳ 正在從雲端資料庫查詢中...</td></tr>`;
+            const tbody = document.getElementById('queryList');
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">⏳ 正在從雲端資料庫查詢中...</td></tr>`;
 
-    let filteredData = [];
+            let filteredData = [];
 
-    // 如果 Supabase 已連線，直接進行雲端伺服器端精準查詢
-    if (supabaseClientInstance) {
-        try {
-            let query = supabaseClientInstance
-                .from('shipping_records')
-                .select('*')
-                .order('id', { ascending: false });
+            if (supabaseClientInstance && navigator.onLine) {
+                try {
+                    let query = supabaseClientInstance
+                        .from('shipping_records')
+                        .select('*')
+                        .order('id', { ascending: false });
 
-            if (startDate) query = query.gte('date', startDate);
-            if (endDate) query = query.lte('date', endDate);
-            if (barcodeKey) query = query.ilike('barcode', `%${barcodeKey}%`);
-            if (platformKey) query = query.eq('type', platformKey);
-            if (pickerKey) query = query.eq('picker', pickerKey);
-            if (packerKey) query = query.eq('packer', packerKey);
+                    if (startDate) query = query.gte('date', startDate);
+                    if (endDate) query = query.lte('date', endDate);
+                    if (barcodeKey) query = query.ilike('barcode', `%${barcodeKey}%`);
+                    if (platformKey) query = query.eq('type', platformKey);
+                    if (pickerKey) query = query.eq('picker', pickerKey);
+                    if (packerKey) query = query.eq('packer', packerKey);
 
-            const { data, error } = await query;
+                    const { data, error } = await query;
 
-            if (error) {
-                console.error("雲端查詢失敗，改用本地資料查詢：", error);
-                filteredData = localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey);
+                    if (error) {
+                        console.error("雲端查詢失敗，改用本地資料查詢：", error);
+                        filteredData = localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey);
+                    } else {
+                        filteredData = data || [];
+                    }
+                } catch (e) {
+                    console.error("雲端查詢異常，改用本地資料查詢：", e);
+                    filteredData = localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey);
+                }
             } else {
-                filteredData = data || [];
+                filteredData = localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey);
             }
-        } catch (e) {
-            console.error("雲端查詢異常，改用本地資料查詢：", e);
-            filteredData = localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey);
+
+            renderQueryResultTable(filteredData);
         }
-    } else {
-        // 本地模式備援
-        filteredData = localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey);
-    }
 
-    renderQueryResultTable(filteredData);
-}
+        function localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey) {
+            return records.filter(r => {
+                if (startDate && r.date < startDate) return false;
+                if (endDate && r.date > endDate) return false;
+                if (barcodeKey && !r.barcode.toLowerCase().includes(barcodeKey.toLowerCase())) return false;
+                if (platformKey && r.type !== platformKey) return false;
+                if (pickerKey && r.picker !== pickerKey) return false;
+                if (packerKey && r.packer !== packerKey) return false;
+                return true;
+            });
+        }
 
-// 本地備援過濾邏輯
-function localFilterFallback(startDate, endDate, barcodeKey, platformKey, pickerKey, packerKey) {
-    return records.filter(r => {
-        if (startDate && r.date < startDate) return false;
-        if (endDate && r.date > endDate) return false;
-        if (barcodeKey && !r.barcode.toLowerCase().includes(barcodeKey.toLowerCase())) return false;
-        if (platformKey && r.type !== platformKey) return false;
-        if (pickerKey && r.picker !== pickerKey) return false;
-        if (packerKey && r.packer !== packerKey) return false;
-        return true;
-    });
-}
+        function renderQueryResultTable(filtered) {
+            document.getElementById('queryCountBadge').innerText = `共 ${filtered.length} 筆紀錄`;
+            const tbody = document.getElementById('queryList');
 
-// 渲染查詢結果表格
-function renderQueryResultTable(filtered) {
-    document.getElementById('queryCountBadge').innerText = `共 ${filtered.length} 筆紀錄`;
-    const tbody = document.getElementById('queryList');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">查無符合條件的出貨資料</td></tr>`;
+                return;
+            }
 
-    if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">查無符合條件的出貨資料</td></tr>`;
-        return;
-    }
-
-    tbody.innerHTML = filtered.map((r, index) => {
-        const isCancelled = r.status === 'cancelled';
-        const tagClass = tagClassMap[r.type] || 'tag-shopee';
-        return `
-            <tr class="${isCancelled ? 'row-cancelled' : ''}">
-                <td>${filtered.length - index}</td>
-                <td><span class="time-badge">${r.timestamp}</span></td>
-                <td><span class="tag-badge ${tagClass}">${r.type}</span></td>
-                <td><strong style="letter-spacing: 0.5px;">${r.barcode}</strong></td>
-                <td>${r.picker}</td>
-                <td>${r.packer}</td>
-                <td>
-                    ${isCancelled 
-                        ? `<span class="badge-cancelled">已取消</span>` 
-                        : `<button class="btn-cancel" onclick="cancelRecord(${r.id})">取消出貨</button>`}
-                </td>
-            </tr>
-        `;
-    }).join('');
-}
+            tbody.innerHTML = filtered.map((r, index) => {
+                const isCancelled = r.status === 'cancelled';
+                const tagClass = tagClassMap[r.type] || 'tag-shopee';
+                return `
+                    <tr class="${isCancelled ? 'row-cancelled' : ''}">
+                        <td>${filtered.length - index}</td>
+                        <td><span class="time-badge">${r.timestamp}</span></td>
+                        <td><span class="tag-badge ${tagClass}">${r.type}</span></td>
+                        <td><strong style="letter-spacing: 0.5px;">${r.barcode}</strong></td>
+                        <td>${r.picker}</td>
+                        <td>${r.packer}</td>
+                        <td>
+                            ${isCancelled 
+                                ? `<span class="badge-cancelled">已取消</span>` 
+                                : `<button class="btn-cancel" onclick="cancelRecord(${r.id})">取消出貨</button>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
 
         function exportCSV() {
             if (records.length === 0) {
@@ -1352,7 +1330,7 @@ function renderQueryResultTable(filtered) {
             const link = document.createElement("a");
             const url = URL.createObjectURL(blob);
             link.setAttribute("href", url);
-            link.setAttribute("download", `包貨出貨紀錄_${new Date().toISOString().split('T')[0]}.csv`);
+            link.setAttribute("download", `包貨出貨紀錄_${getLocalDateStr()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -1445,9 +1423,15 @@ function renderQueryResultTable(filtered) {
 
         async function iopLoadCloudRecords() {
             if (!iopDb) return;
+
+            const todayISO = getLocalDateStr();
+            iopDateInput.value = todayISO;
+
             const { data, error } = await iopDb
                 .from('shipments')
-                .select('barcode, timestamp');
+                .select('barcode, timestamp')
+                .order('timestamp', { ascending: false })
+                .limit(1000);
 
             if (error) {
                 console.error('IOP 雲端讀取失敗:', error);
@@ -1455,10 +1439,7 @@ function renderQueryResultTable(filtered) {
                 return;
             }
 
-            iopRecords = (data || []).reverse();
-            
-            const todayISO = new Date().toISOString().split('T')[0];
-            iopDateInput.value = todayISO;
+            iopRecords = data || [];
 
             iopUpdateDashboard();
             iopHandleSearchAndFilter();
@@ -1524,16 +1505,7 @@ function renderQueryResultTable(filtered) {
         }
 
         async function iopAddRecord(barcode) {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
-            
-            const timestamp = `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
-
+            const timestamp = formatDateTime(new Date());
             const isDuplicate = iopRecords.some(r => r.barcode === barcode);
 
             if (isDuplicate) {
@@ -1556,15 +1528,15 @@ function renderQueryResultTable(filtered) {
                 iopPlaySound('success');
 
                 if (!navigator.onLine || !iopDb) {
-                queueOfflineIopRecord(newObj);
-                iopShowStatus(`⚠️ 離線暫存！[${barcode}] 已存於平板，連網後將自動補傳`, 'duplicate');
-            } else {
-                const { error } = await iopDb.from('shipments').insert([newObj]);
-                if (error) {
-                    console.error('IOP 背景寫入失敗，轉入離線佇列:', error);
                     queueOfflineIopRecord(newObj);
+                    iopShowStatus(`⚠️ 離線暫存！[${barcode}] 已存於平板，連網後將自動補傳`, 'duplicate');
+                } else {
+                    const { error } = await iopDb.from('shipments').insert([newObj]);
+                    if (error) {
+                        console.error('IOP 背景寫入失敗，轉入離線佇列:', error);
+                        queueOfflineIopRecord(newObj);
+                    }
                 }
-            }
             }
         }
 
@@ -1576,7 +1548,7 @@ function renderQueryResultTable(filtered) {
                 
                 iopShowStatus(`🗑️ 已取消出貨單號: [${barcode}]`, 'duplicate');
 
-                if (iopDb) {
+                if (iopDb && navigator.onLine) {
                     const { error } = await iopDb.from('shipments').delete().eq('barcode', barcode);
                     if (error) {
                         console.error('IOP 刪除失敗:', error);
@@ -1600,19 +1572,39 @@ function renderQueryResultTable(filtered) {
             iopLastBarcodeEl.innerText = iopRecords.length > 0 ? iopRecords[0].barcode : '無';
         }
 
-        function iopHandleSearchAndFilter(isRealtimeInsert = false) {
-            const query = iopSearchInput.value.trim().toLowerCase();
+        async function iopHandleSearchAndFilter(isRealtimeInsert = false) {
+            const query = iopSearchInput.value.trim();
             const selectedDate = iopDateInput.value;
 
-            let filtered = iopRecords;
+            if (iopDb && navigator.onLine && !isRealtimeInsert) {
+                let req = iopDb
+                    .from('shipments')
+                    .select('barcode, timestamp')
+                    .order('timestamp', { ascending: false });
 
+                if (selectedDate) {
+                    const formattedFilterDate = selectedDate.replace(/-/g, '/');
+                    req = req.like('timestamp', `${formattedFilterDate}%`);
+                }
+
+                if (query) {
+                    req = req.ilike('barcode', `%${query}%`);
+                }
+
+                const { data, error } = await req;
+                if (!error && data) {
+                    iopRenderTable(data, false);
+                    return;
+                }
+            }
+
+            let filtered = iopRecords;
             if (selectedDate) {
                 const formattedFilterDate = selectedDate.replace(/-/g, '/');
                 filtered = filtered.filter(r => r.timestamp && r.timestamp.includes(formattedFilterDate));
             }
-
             if (query) {
-                filtered = filtered.filter(r => r.barcode.toLowerCase().includes(query));
+                filtered = filtered.filter(r => r.barcode.toLowerCase().includes(query.toLowerCase()));
             }
 
             iopRenderTable(filtered, isRealtimeInsert);
@@ -1620,14 +1612,14 @@ function renderQueryResultTable(filtered) {
 
         function iopResetFilter() {
             iopSearchInput.value = '';
-            iopDateInput.value = new Date().toISOString().split('T')[0];
+            iopDateInput.value = getLocalDateStr();
             iopHandleSearchAndFilter();
         }
 
         function iopRenderTable(list, isRealtimeInsert = false) {
             iopTableBody.innerHTML = '';
             if (list.length === 0) {
-                iopTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#999; padding:20px;">今天尚無出貨紀錄</td></tr>';
+                iopTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#999; padding:20px;">尚無符合條件的出貨紀錄</td></tr>';
                 return;
             }
 
@@ -1660,11 +1652,12 @@ function renderQueryResultTable(filtered) {
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `iop_ice_shipment_records_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute("download", `iop_ice_shipment_records_${getLocalDateStr()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
         }
+
 
         // =================================================================
         // 📡 離線監控與自動補傳系統 (Offline Queue & Auto-Sync)
@@ -1687,7 +1680,6 @@ function renderQueryResultTable(filtered) {
                 badge.innerHTML = '🟢 雲端連線正常';
                 banner.style.display = 'none';
                 
-                // 若有待補傳資料，自動觸發補傳
                 if (totalPending > 0) {
                     syncBtn.style.display = 'inline-flex';
                     syncOfflineData();
@@ -1702,19 +1694,12 @@ function renderQueryResultTable(filtered) {
             }
         }
 
-        // 監聽平板 Wi-Fi 斷線與重新連線事件
         window.addEventListener('online', () => {
             updateNetworkUI();
             syncOfflineData();
         });
         window.addEventListener('offline', updateNetworkUI);
 
-        // 頁面載入時檢查一次網路與待傳佇列
-        window.addEventListener('DOMContentLoaded', () => {
-            setTimeout(updateNetworkUI, 500);
-        });
-
-        // 將無法即時上傳的資料存入平板暫存區
         function queueOfflineVideoRecord(recordObj) {
             offlineVideoQueue.push(recordObj);
             localStorage.setItem('offline_video_queue', JSON.stringify(offlineVideoQueue));
@@ -1727,16 +1712,14 @@ function renderQueryResultTable(filtered) {
             updateNetworkUI();
         }
 
-        // 執行自動補傳至 Supabase
         async function syncOfflineData() {
             if (!navigator.onLine) return;
 
-            // 1. 補傳組別一（錄影時間紀錄）
             if (offlineVideoQueue.length > 0 && supabaseClientInstance) {
                 const toUpload = [...offlineVideoQueue];
                 const { error } = await supabaseClientInstance
                     .from('shipping_records')
-                    .upsert(toUpload, { onConflict: 'id' }); // 避免重複寫入
+                    .upsert(toUpload, { onConflict: 'id' });
 
                 if (!error) {
                     offlineVideoQueue = [];
@@ -1745,7 +1728,6 @@ function renderQueryResultTable(filtered) {
                 }
             }
 
-            // 2. 補傳組別二（IOP 冷凍紀錄）
             if (offlineIopQueue.length > 0 && iopDb) {
                 const toUploadIop = [...offlineIopQueue];
                 const { error } = await iopDb
@@ -1761,7 +1743,6 @@ function renderQueryResultTable(filtered) {
 
             updateNetworkUI();
         }
-    
     </script>
 </body>
 </html>
